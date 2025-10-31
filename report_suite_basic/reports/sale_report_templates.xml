@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+	<data>
+		<!-- INHERIT SALE ORDER (RAW): inject template when enabled -->
+		<template id="report_saleorder_inherit_report_suite_basic" inherit_id="sale.report_saleorder_raw">
+			<xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+				<t t-if="env['ir.config_parameter'].sudo().get_param('report_suite_basic.use_sale_report') == 'True'">
+					<t t-call="report_suite_basic.report_saleorder_document" t-lang="doc.partner_id.lang"/></t>
+				<t t-else="">
+					<t t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/></t>
+			</xpath>
+		</template>
+		<!-- INHERIT PRO FORMA: inject template when enabled -->
+		<template id="report_saleorder_pro_forma_inherit_report_suite_basic" inherit_id="sale.report_saleorder_pro_forma">
+			<xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+				<t t-if="env['ir.config_parameter'].sudo().get_param('report_suite_basic.use_sale_report') == 'True'">
+					<t t-call="report_suite_basic.report_saleorder_document" t-lang="doc.partner_id.lang"/></t>
+				<t t-else="">
+					<t t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/></t>
+			</xpath>
+		</template>
+		<!-- GENERIC SALE ORDER / QUOTATION / PROFORMA TEMPLATE -->
+		<template id="report_saleorder_document">
+			<t t-set="company" t-value="doc.company_id.sudo() or res_company"/>
+			<t t-set="is_proforma" t-value="env.context.get('proforma', False) or is_pro_forma"/>
+			<!-- HEADER & FOOTER VIA EXTERNAL LAYOUT -->
+			<t t-call="report_suite_basic.external_layout">
+				<div class="page" style="font-size:12pt;">
+					<!-- ISSUER COMPANY INFO -->
+					<div style="margin-top:40mm; font-size:7pt;">
+						<t t-if="company.name">
+							<span t-field="company.name"/>
+						</t>
+						<t t-if="company.street">
+							<span t-translation="off"> | </span>
+							<span t-field="company.street"/>
+						</t>
+						<t t-if="company.street2">
+							<span t-translation="off"> | </span>
+							<span t-field="company.street2"/>
+						</t>
+						<t t-if="company.zip">
+							<span t-translation="off"> | </span>
+							<span t-field="company.zip"/>
+						</t>
+						<t t-if="company.city">
+							<span t-if="not company.zip" t-translation="off"> | </span>
+							<span t-field="company.city"/>
+						</t>
+						<t t-if="company.country_id">
+							<span t-translation="off"> | </span>
+							<span t-field="company.country_id.name"/>
+						</t>
+					</div>
+					<!-- GREY FINE LINE -->
+					<div style="width:60mm; border-bottom:1pt solid #999; margin-top:2mm;"/>
+					<!-- ADDRESS & INFO -->
+					<table class="table table-borderless" style="width:100%; margin-top:0mm; margin-bottom:10mm; table-layout:fixed; font-size:9pt;">
+						<tr>
+							<!-- CUSTOMER ADDRESS (TOP LEFT) -->
+							<td style="width:50%; padding-left:0mm; padding-bottom:8mm;">
+								<t t-if="doc.partner_id.name">
+									<span t-field="doc.partner_id.name"/>
+									<br/>
+								</t>
+								<t t-if="doc.partner_id.street">
+									<span t-field="doc.partner_id.street"/>
+									<br/>
+								</t>
+								<t t-if="doc.partner_id.street2">
+									<span t-field="doc.partner_id.street2"/>
+									<br/>
+								</t>
+								<t t-if="doc.partner_id.zip or doc.partner_id.city">
+									<span t-if="doc.partner_id.zip" t-field="doc.partner_id.zip"/>
+									<span t-if="doc.partner_id.city">
+										<t t-esc="doc.partner_id.city"/>
+									</span>
+									<br/>
+								</t>
+								<t t-if="doc.partner_id.country_id">
+									<span t-field="doc.partner_id.country_id.name"/>
+									<br/>
+								</t>
+							</td>
+							<!-- RIGHT COLUMN SPACER -->
+							<td/>
+						</tr>
+						<tr>
+							<!-- DELIVERY ADDRESS (FALLBACK TO CUSTOMER) -->
+							<td style="width:50%; vertical-align:top; padding-left:0mm;">
+								<strong>
+									<t t-translation="on">Delivery Address</t>
+									<t t-translation="off">:</t>
+								</strong>
+								<br/>
+								<t t-set="ship" t-value="doc.partner_shipping_id or doc.partner_id"/>
+								<t t-if="ship.name">
+									<span t-field="ship.name"/>
+									<br/>
+								</t>
+								<t t-if="ship.street">
+									<span t-field="ship.street"/>
+									<br/>
+								</t>
+								<t t-if="ship.street2">
+									<span t-field="ship.street2"/>
+									<br/>
+								</t>
+								<t t-if="ship.zip or ship.city">
+									<span t-if="ship.zip" t-field="ship.zip"/>
+									<span t-if="ship.city">
+										<t t-esc="ship.city"/>
+									</span>
+									<br/>
+								</t>
+								<t t-if="ship.country_id">
+									<span t-field="ship.country_id.name"/>
+									<br/>
+								</t>
+								<t t-if="ship.phone">
+									<span t-field="ship.phone"/>
+									<br/>
+								</t>
+							</td>
+							<!-- DOCUMENT INFO (BOTTOM RIGHT) -->
+							<td style="width:50%; vertical-align:top;">
+								<t t-if="doc.name">
+									<strong t-if="is_proforma">
+										<t t-translation="on">Proforma Number</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<strong t-elif="doc.state in ['draft','sent']">
+										<t t-translation="on">Quotation Number</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<strong t-else="">
+										<t t-translation="on">Order Number</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.name"/>
+									<br/>
+								</t>
+								<t t-if="doc.date_order">
+									<strong t-if="is_proforma">
+										<t t-translation="on">Proforma Date</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<strong t-elif="doc.state in ['draft','sent']">
+										<t t-translation="on">Quotation Date</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<strong t-else="">
+										<t t-translation="on">Order Date</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.date_order" t-options="{'widget':'date'}"/>
+									<br/>
+								</t>
+								<t t-if="doc.state in ['draft','sent'] and not is_proforma">
+									<strong>
+										<t t-translation="on">Valid until</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.validity_date" t-options="{'widget':'date'}"/>
+									<br/>
+								</t>
+								<t t-if="doc.client_order_ref">
+									<strong>
+										<t t-translation="on">Customer Reference</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.client_order_ref"/>
+									<br/>
+								</t>
+								<t t-if="doc.user_id">
+									<strong>
+										<t t-translation="on">Salesperson</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.user_id"/>
+									<br/>
+								</t>
+								<t t-if="doc.incoterm">
+									<strong>
+										<t t-translation="on">Incoterm</t>
+										<t t-translation="off">:</t>
+									</strong>
+									<span t-field="doc.incoterm.name"/>
+									<br/>
+								</t>
+							</td>
+						</tr>
+					</table>
+					<!-- DOCUMENT TITLE -->
+					<div style="font-size:22pt;">
+						<span t-if="is_proforma">
+							<t t-translation="on">Proforma Invoice</t>
+						</span>
+						<span t-elif="doc.state in ['draft','sent']">
+							<t t-translation="on">Quotation</t>
+						</span>
+						<span t-else="">
+							<t t-translation="on">Order</t>
+						</span>
+						<span t-field="doc.name"/>
+					</div>
+					<!-- ORDER LINES -->
+					<t t-set="lines_to_report" t-value="doc._get_order_lines_to_report()"/>
+					<t t-set="display_discount" t-value="any(l.discount for l in lines_to_report)"/>
+					<table class="table table-borderless" style="width:100%; border-collapse:collapse; font-size:9pt; margin-top:5mm; table-layout:fixed;">
+						<thead style="background-color:#f2f2f2;">
+							<tr>
+								<th style="text-align:left; padding:6px; width:7%;">
+									<t t-translation="on">Pos.</t>
+								</th>
+								<th style="text-align:left; padding:6px; width:50%;">
+									<t t-translation="on">Description</t>
+								</th>
+								<th style="text-align:right; padding:6px; width:12%;">
+									<t t-translation="on">Quantity</t>
+								</th>
+								<th style="text-align:right; padding:6px; width:12%;">
+									<t t-translation="on">Unit Price</t>
+								</th>
+								<th t-if="display_discount" style="text-align:right; padding:6px; width:11%;">
+									<t t-translation="on">Disc.%</t>
+								</th>
+								<th style="text-align:right; padding:6px; width:13%;">
+									<t t-translation="on">Amount</t>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<t t-set="current_section" t-value="False"/>
+							<t t-set="current_subtotal" t-value="0"/>
+							<t t-foreach="lines_to_report" t-as="line">
+								<t t-set="current_subtotal" t-value="current_subtotal + (line.price_subtotal or 0.0)"/>
+								<tr style="border-bottom:1px solid #ccc;">
+									<!-- STANDARD LINES -->
+									<t t-if="not line.display_type and not line.is_downpayment">
+										<td style="padding:6px; text-align:left;">
+											<t t-out="line_index + 1"/>
+										</td>
+										<td style="padding:6px; text-align:left;">
+											<span t-field="line.name"/>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-field="line.product_uom_qty" t-options="{'widget': 'integer'}"/>
+											<span t-field="line.product_uom"/>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-field="line.price_unit"/>
+										</td>
+										<td t-if="display_discount" style="padding:6px; text-align:right;">
+											<span t-field="line.discount"/>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-field="line.price_subtotal"/>
+										</td>
+									</t>
+									<!-- SECTION LINES -->
+									<t t-elif="line.display_type == 'line_section'">
+										<td colspan="99" style="padding:6px;">
+											<span t-field="line.name"/>
+										</td>
+										<t t-set="current_section" t-value="line"/>
+										<t t-set="current_subtotal" t-value="0"/></t>
+									<!-- NOTE LINES -->
+									<t t-elif="line.display_type == 'line_note'">
+										<td colspan="99" style="padding:6px;">
+											<span t-field="line.name"/>
+										</td>
+									</t>
+								</tr>
+								<!-- SECTION SUBTOTAL -->
+								<t t-if="current_section and (line_last or lines_to_report[line_index+1].display_type == 'line_section') and not line.is_downpayment">
+									<tr style="border-bottom:1px solid #ccc; text-align:right;">
+										<td colspan="99" style="padding:6px;">
+											<strong style="margin-right:16px;">
+												<t t-translation="on">Subtotal</t>
+											</strong>
+											<span t-out="current_subtotal" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+										</td>
+									</tr>
+									<t t-set="current_section" t-value="False"/></t>
+							</t>
+						</tbody>
+						<!-- SUMMARY ROWS -->
+						<t t-set="remaining_colspan" t-value="2 if display_discount else 1"/>
+						<t t-set="vat_pct" t-value="(doc.amount_tax / doc.amount_untaxed * 100.0) if doc.amount_untaxed else 0.0"/>
+						<tr style="border-top:1px solid #ccc; page-break-inside: avoid;">
+							<td colspan="4" style="padding:6px; text-align:left;">
+								<strong>
+									<t t-translation="on">Sum</t>
+								</strong>
+							</td>
+							<td t-attf-colspan="#{remaining_colspan}" style="padding:6px; text-align:right;">
+								<span t-field="doc.amount_untaxed" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+							</td>
+						</tr>
+						<tr style="page-break-inside: avoid;">
+							<td colspan="4" style="padding:6px; text-align:left;">
+								<t t-translation="on">VAT</t>
+								<t t-esc="'%0.2f' % vat_pct"/>
+								<t t-translation="off">%</t>
+								<t t-translation="on">on</t>
+								<span t-field="doc.amount_untaxed" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+								<t t-translation="on">net</t>
+							</td>
+							<td t-attf-colspan="#{remaining_colspan}" style="padding:6px; text-align:right;">
+								<span t-field="doc.amount_tax" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+							</td>
+						</tr>
+						<tr style="background-color:#f2f2f2; font-weight:bold; page-break-inside: avoid;">
+							<td colspan="4" style="padding:6px; text-align:left;">
+								<t t-if="is_proforma">
+									<t t-translation="on">Proforma Amount</t>
+								</t>
+								<t t-else="">
+									<t t-translation="on">Amount to pay</t>
+								</t>
+							</td>
+							<td t-attf-colspan="#{remaining_colspan}" style="padding:6px; text-align:right;">
+								<span t-field="doc.amount_total" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+							</td>
+						</tr>
+					</table>
+					<!-- OPTIONS (QUOTATION ONLY) -->
+					<t t-if="not is_proforma and doc.state in ['draft','sent'] and doc.sale_order_option_ids">
+						<div style="font-size:16pt; margin-top:8mm; margin-bottom:3mm;">
+							<t t-translation="on">Options</t>
+						</div>
+						<table class="table table-borderless" style="width:100%; border-collapse:collapse; font-size:9pt; table-layout:fixed;">
+							<thead style="background-color:#f2f2f2;">
+								<tr>
+									<th style="text-align:left; padding:6px; width:7%;">
+										<t t-translation="on">Pos.</t>
+									</th>
+									<th style="text-align:left; padding:6px; width:53%;">
+										<t t-translation="on">Description</t>
+									</th>
+									<th style="text-align:right; padding:6px;">
+										<t t-translation="on">Quantity</t>
+									</th>
+									<th style="text-align:right; padding:6px;">
+										<t t-translation="on">Unit Price</t>
+									</th>
+									<th style="text-align:right; padding:6px;">
+										<t t-translation="on">Amount</t>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<t t-set="opt_pos" t-value="0"/>
+								<t t-foreach="doc.sale_order_option_ids" t-as="opt">
+									<t t-set="opt_pos" t-value="opt_pos + 1"/>
+									<t t-set="opt_amount" t-value="(opt.quantity or 0.0) * (opt.price_unit or 0.0)"/>
+									<tr style="border-bottom:1px solid #ccc;">
+										<td style="padding:6px; text-align:left;">
+											<t t-out="opt_pos"/>
+										</td>
+										<td style="padding:6px;">
+											<t t-if="opt.name">
+												<span t-field="opt.name"/>
+											</t>
+											<t t-else="">
+												<span t-field="opt.product_id.display_name"/>
+											</t>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-field="opt.quantity" t-options="{'widget':'integer'}"/>
+											<t t-if="opt.uom_id">
+												<span></span>
+												<span t-field="opt.uom_id"/>
+											</t>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-field="opt.price_unit" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+										</td>
+										<td style="padding:6px; text-align:right;">
+											<span t-out="opt_amount" t-options="{'widget':'monetary','display_currency': doc.currency_id}"/>
+										</td>
+									</tr>
+								</t>
+							</tbody>
+						</table>
+					</t>
+					<!-- FOOT NOTES -->
+					<div style="font-size:9pt; margin-top:15mm; line-height:1.4;">
+						<p t-if="doc.payment_term_id">
+							<t t-translation="on">Payment Terms</t>
+							<t t-translation="off">:</t>
+							<t t-out="doc.payment_term_id.name"/>
+						</p>
+						<p t-if="doc.note">
+							<t t-translation="on">Comment</t>
+							<t t-translation="off">:</t>
+							<t t-out="doc.note"/>
+						</p>
+					</div>
+				</div>
+			</t>
+		</template>
+	</data>
+</odoo>
